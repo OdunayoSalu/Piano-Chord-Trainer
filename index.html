@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Piano Chord Trainer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hero">
+      <p class="eyebrow">Mobile Jam Trainer</p>
+      <h1>Piano Chord Trainer</h1>
+      <p class="hero-copy">Generate musical chord progression exercises, preview the chart, then play through with a live count-in and metronome.</p>
+    </header>
+
+    <main>
+      <section class="panel" id="settings-panel">
+        <div class="panel-header">
+          <div>
+            <p class="panel-kicker">Step 1</p>
+            <h2>Exercise Settings</h2>
+          </div>
+          <button class="ghost-button" id="load-demo" type="button">Load Suggested Setup</button>
+        </div>
+
+        <form id="settings-form">
+          <div class="settings-grid">
+            <fieldset class="setting-card">
+              <legend>Mode</legend>
+              <div class="chip-grid" id="mode-options"></div>
+            </fieldset>
+
+            <fieldset class="setting-card">
+              <legend>Harmony</legend>
+              <div class="chip-grid" id="harmony-options"></div>
+            </fieldset>
+
+            <fieldset class="setting-card">
+              <legend>Keys</legend>
+              <div class="chip-grid" id="key-options"></div>
+            </fieldset>
+
+            <fieldset class="setting-card">
+              <legend>Time Signatures</legend>
+              <div class="chip-grid" id="time-options"></div>
+            </fieldset>
+
+            <fieldset class="setting-card">
+              <legend>Chord Types</legend>
+              <div class="chip-grid" id="chord-type-options"></div>
+            </fieldset>
+
+            <fieldset class="setting-card">
+              <legend>Sections</legend>
+              <div class="chip-grid" id="section-options"></div>
+            </fieldset>
+
+            <fieldset class="setting-card">
+              <legend>Form</legend>
+              <div class="chip-grid" id="form-options"></div>
+            </fieldset>
+
+            <section class="setting-card">
+              <div class="card-title-row">
+                <h3>Total Exercise Length</h3>
+                <p class="helper">The generator keeps section lengths within this bar range.</p>
+              </div>
+              <div class="range-pair">
+                <label>
+                  <span>Minimum Bars</span>
+                  <select id="min-bars"></select>
+                </label>
+                <label>
+                  <span>Maximum Bars</span>
+                  <select id="max-bars"></select>
+                </label>
+              </div>
+            </section>
+
+            <section class="setting-card">
+              <div class="card-title-row">
+                <h3>Tempo</h3>
+                <p class="helper">Pick one or more ranges, or override them with an exact BPM.</p>
+              </div>
+              <div class="chip-grid" id="tempo-options"></div>
+              <label class="exact-tempo-toggle">
+                <input type="checkbox" id="use-exact-tempo">
+                <span>Use exact BPM instead</span>
+              </label>
+              <label class="number-input">
+                <span>Exact BPM</span>
+                <input type="number" id="exact-bpm" min="40" max="240" step="1" placeholder="e.g. 92">
+              </label>
+            </section>
+          </div>
+
+          <div class="form-actions">
+            <button class="primary-button" type="submit">Start Exercise</button>
+            <p class="validation-message" id="validation-message" aria-live="polite"></p>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel hidden" id="game-panel">
+        <div class="panel-header">
+          <div>
+            <p class="panel-kicker">Step 2</p>
+            <h2>Live Exercise</h2>
+          </div>
+          <button class="ghost-button" id="back-to-settings" type="button">Back To Settings</button>
+        </div>
+
+        <div class="exercise-summary" id="exercise-summary"></div>
+
+        <div class="game-toolbar">
+          <button class="secondary-button" id="start-playback" type="button">Start</button>
+          <button class="secondary-button" id="pause-playback" type="button" disabled>Pause</button>
+          <button class="secondary-button" id="toggle-metronome" type="button" disabled>Mute Metronome</button>
+          <button class="secondary-button" id="toggle-display" type="button">Show Roman Numerals</button>
+          <button class="secondary-button" id="new-exercise" type="button">Generate New</button>
+        </div>
+
+        <div class="status-strip">
+          <div>
+            <span class="status-label">Transport</span>
+            <strong id="transport-status">Ready</strong>
+          </div>
+          <div>
+            <span class="status-label">Bar</span>
+            <strong id="bar-status">-</strong>
+          </div>
+          <div>
+            <span class="status-label">Beat</span>
+            <strong id="beat-status">-</strong>
+          </div>
+        </div>
+
+        <section class="performance-stage">
+          <div class="count-display" id="count-display">Press Start</div>
+          <div class="chord-card current">
+            <span class="card-label">Current</span>
+            <div class="chord-text" id="current-chord">-</div>
+            <div class="duration-text" id="current-duration">-</div>
+          </div>
+          <div class="chord-card next">
+            <span class="card-label">Next</span>
+            <div class="next-chord-text" id="next-chord">-</div>
+            <div class="duration-text next-duration" id="next-duration">-</div>
+          </div>
+        </section>
+
+        <section class="progression-strip">
+          <div class="strip-header">
+            <h3>Full Progression</h3>
+            <p id="section-form-text"></p>
+          </div>
+          <div class="progression-line" id="progression-line"></div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
