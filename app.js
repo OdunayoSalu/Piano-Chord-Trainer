@@ -7,7 +7,8 @@ const OPTION_GROUPS = {
   sections: ["1", "2", "3"],
   forms: ["Linear", "Return"],
   tempoRanges: ["Slow", "Medium", "Fast"],
-  barChoices: [4, 8, 12, 16, 24, 32]
+  barChoices: [4, 8, 12, 16, 24, 32, 48, 64],
+  repeatChoices: [1, 2, 3, 4, 5, 6, 7, 8]
 };
 
 const TEMPO_BUCKETS = {
@@ -256,7 +257,9 @@ const dom = {
   useExactTempo: document.querySelector("#use-exact-tempo"),
   exactBpm: document.querySelector("#exact-bpm"),
   minBars: document.querySelector("#min-bars"),
-  maxBars: document.querySelector("#max-bars")
+  maxBars: document.querySelector("#max-bars"),
+  minRepeats: document.querySelector("#min-repeats"),
+  maxRepeats: document.querySelector("#max-repeats")
 };
 
 init();
@@ -275,8 +278,14 @@ function init() {
     dom.minBars.add(new Option(`${bars} bars`, String(bars)));
     dom.maxBars.add(new Option(`${bars} bars`, String(bars)));
   });
+  OPTION_GROUPS.repeatChoices.forEach((repeats) => {
+    dom.minRepeats.add(new Option(`${repeats}`, String(repeats)));
+    dom.maxRepeats.add(new Option(`${repeats}`, String(repeats)));
+  });
   dom.minBars.value = "8";
   dom.maxBars.value = "16";
+  dom.minRepeats.value = "2";
+  dom.maxRepeats.value = "4";
 
   dom.settingsForm.addEventListener("submit", handleGenerateExercise);
   dom.startPlayback.addEventListener("click", startPlayback);
@@ -321,6 +330,8 @@ function loadSuggestedSetup() {
   dom.exactBpm.disabled = true;
   dom.minBars.value = "8";
   dom.maxBars.value = "24";
+  dom.minRepeats.value = "2";
+  dom.maxRepeats.value = "4";
 }
 
 function setCheckedValues(name, values) {
@@ -365,7 +376,9 @@ function collectSettings() {
     useExactTempo: dom.useExactTempo.checked,
     exactBpm: Number(dom.exactBpm.value),
     minBars: Number(dom.minBars.value),
-    maxBars: Number(dom.maxBars.value)
+    maxBars: Number(dom.maxBars.value),
+    minRepeats: Number(dom.minRepeats.value),
+    maxRepeats: Number(dom.maxRepeats.value)
   };
 }
 
@@ -378,11 +391,25 @@ function validateSettings(settings) {
   if (!settings.sections.length) return "Choose at least one section count.";
   if (!settings.forms.length) return "Choose at least one form.";
   if (settings.minBars > settings.maxBars) return "Minimum bars must be lower than or equal to maximum bars.";
+  if (settings.minRepeats > settings.maxRepeats) return "Minimum repeats must be lower than or equal to maximum repeats.";
   if (settings.useExactTempo && (!settings.exactBpm || settings.exactBpm < 40 || settings.exactBpm > 240)) {
     return "Enter an exact BPM between 40 and 240.";
   }
   if (!settings.useExactTempo && !settings.tempoRanges.length) {
     return "Choose at least one tempo range or use an exact BPM.";
+  }
+
+  const maxChosenSections = Math.max(...settings.sections);
+  const formAllowsReturn = settings.forms.includes("Return");
+  const maxAppearances = formAllowsReturn ? (maxChosenSections === 1 ? 1 : maxChosenSections + 1) : maxChosenSections;
+  const minPossibleBars = maxAppearances * 2 * settings.minRepeats;
+  const maxPossibleBars = maxAppearances * 8 * settings.maxRepeats;
+
+  if (settings.maxBars < minPossibleBars) {
+    return `Increase total exercise length or lower minimum repeats. With these settings the shortest realistic form is about ${minPossibleBars} bars.`;
+  }
+  if (settings.minBars > maxPossibleBars) {
+    return `Increase maximum repeats or lower minimum bars. With these settings the longest realistic form is about ${maxPossibleBars} bars.`;
   }
   return "";
 }
@@ -408,7 +435,9 @@ function generateExercise(settings) {
     formSequence,
     totalBarsTarget,
     minBars: settings.minBars,
-    maxBars: settings.maxBars
+    maxBars: settings.maxBars,
+    minRepeats: settings.minRepeats,
+    maxRepeats: settings.maxRepeats
   });
   const events = expandSectionPlan(sectionPlan, { mode, key, harmonyMode, timeSignature, chordTypes: settings.chordTypes });
   const chartSections = buildChartSections(sectionPlan);
@@ -430,7 +459,7 @@ function generateExercise(settings) {
   };
 }
 
-function buildSectionPlan({ mode, harmonyMode, timeSignature, formSequence, totalBarsTarget, minBars, maxBars }) {
+function buildSectionPlan({ mode, harmonyMode, timeSignature, formSequence, totalBarsTarget, minBars, maxBars, minRepeats, maxRepeats }) {
   const uniqueSections = [...new Set(formSequence)];
   const phraseChoices = getPhraseBarChoices(timeSignature);
   const templates = selectTemplates(uniqueSections.length, mode, harmonyMode);
@@ -441,8 +470,10 @@ function buildSectionPlan({ mode, harmonyMode, timeSignature, formSequence, tota
     uniqueSections.forEach((sectionName, index) => {
       const template = templates[index % templates.length];
       const phraseBars = chooseCompatiblePhraseLength(template, phraseChoices);
-      const maxLoops = Math.max(1, Math.floor(maxBars / (phraseBars * formSequence.filter((name) => name === sectionName).length)));
-      const loopPool = maxLoops >= 4 ? [1, 2, 2, 4] : maxLoops >= 2 ? [1, 2, 2] : [1];
+      const appearances = formSequence.filter((name) => name === sectionName).length;
+      const cappedMaxLoops = Math.max(1, Math.floor(maxBars / (phraseBars * appearances)));
+      const availableLoops = OPTION_GROUPS.repeatChoices.filter((value) => value >= minRepeats && value <= Math.min(maxRepeats, cappedMaxLoops));
+      const loopPool = availableLoops.length ? availableLoops : [Math.max(1, Math.min(cappedMaxLoops, maxRepeats))];
       sectionSpecs[sectionName] = {
         label: sectionName,
         phraseBars,
